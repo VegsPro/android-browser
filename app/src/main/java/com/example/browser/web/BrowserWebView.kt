@@ -210,7 +210,6 @@ class BrowserWebView @JvmOverloads constructor(
             callback(html)
         }
     }
-    }
 
     fun applyHtml(html: String) {
         // For element level it's more complex; full page replace via loadData
