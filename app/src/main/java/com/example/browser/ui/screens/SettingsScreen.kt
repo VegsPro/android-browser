@@ -42,6 +42,9 @@ fun SettingsScreen(
     val adBlock by viewModel.adBlockEnabled.collectAsState()
     val jsEnabled by viewModel.jsEnabled.collectAsState()
     val dnt by viewModel.dntEnabled.collectAsState()
+    val siteDark by viewModel.siteDarkEnabled.collectAsState()
+    val extAd by viewModel.extAdBlock.collectAsState()
+    val extDnt by viewModel.extDnt.collectAsState()
 
     Scaffold(
         topBar = {
@@ -72,6 +75,18 @@ fun SettingsScreen(
             SwitchItem("Блокировщик рекламы", adBlock) { viewModel.setAdBlock(it) }
             SwitchItem("Do Not Track", dnt) { viewModel.setDnt(it) }
             SwitchItem("JavaScript", jsEnabled) { viewModel.setJsEnabled(it) }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            SectionHeader("Расширения")
+            Text(
+                "Включаются и отключаются как в Chrome. Порядок: сверху важнее.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+            SwitchItem("🌙 Тёмная тема сайтов", siteDark) { viewModel.setSiteDark(it) }
+            SwitchItem("🛡 Блокировщик рекламы", extAd) { viewModel.setExtAdBlock(it) }
+            SwitchItem("🚫 Do Not Track", extDnt) { viewModel.setExtDnt(it) }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionHeader("Поиск")

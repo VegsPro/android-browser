@@ -33,10 +33,22 @@ class SettingsViewModel @Inject constructor(
     val dntEnabled: StateFlow<Boolean> = repo.dntEnabled
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val siteDarkEnabled: StateFlow<Boolean> = repo.siteDarkEnabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val extAdBlock: StateFlow<Boolean> = repo.extAdBlock
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val extDnt: StateFlow<Boolean> = repo.extDnt
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     fun setThemeMode(mode: String) = viewModelScope.launch { repo.setThemeMode(mode) }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { repo.setDynamicColor(enabled) }
     fun setSearchEngine(engine: String) = viewModelScope.launch { repo.setSearchEngine(engine) }
     fun setAdBlock(enabled: Boolean) = viewModelScope.launch { repo.setAdBlock(enabled) }
     fun setJsEnabled(enabled: Boolean) = viewModelScope.launch { repo.setJsEnabled(enabled) }
     fun setDnt(enabled: Boolean) = viewModelScope.launch { repo.setDnt(enabled) }
+    fun setSiteDark(enabled: Boolean) = viewModelScope.launch { repo.setSiteDark(enabled) }
+    fun setExtAdBlock(enabled: Boolean) = viewModelScope.launch { repo.setExtAdBlock(enabled) }
+    fun setExtDnt(enabled: Boolean) = viewModelScope.launch { repo.setExtDnt(enabled) }
 }

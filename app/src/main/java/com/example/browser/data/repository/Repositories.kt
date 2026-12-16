@@ -59,6 +59,9 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     private val adBlockKey = booleanPreferencesKey("ad_block")
     private val jsEnabledKey = booleanPreferencesKey("js_enabled")
     private val dntKey = booleanPreferencesKey("dnt")
+    private val siteDarkKey = booleanPreferencesKey("site_dark")
+    private val adBlockExtKey = booleanPreferencesKey("ext_adblock")
+    private val dntExtKey = booleanPreferencesKey("ext_dnt")
 
     val themeMode: Flow<String> = dataStore.data.map { it[themeKey] ?: "system" }
     val dynamicColor: Flow<Boolean> = dataStore.data.map { it[dynamicColorKey] ?: true }
@@ -66,6 +69,9 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     val adBlockEnabled: Flow<Boolean> = dataStore.data.map { it[adBlockKey] ?: true }
     val jsEnabled: Flow<Boolean> = dataStore.data.map { it[jsEnabledKey] ?: true }
     val dntEnabled: Flow<Boolean> = dataStore.data.map { it[dntKey] ?: true }
+    val siteDarkEnabled: Flow<Boolean> = dataStore.data.map { it[siteDarkKey] ?: true }
+    val extAdBlock: Flow<Boolean> = dataStore.data.map { it[adBlockExtKey] ?: true }
+    val extDnt: Flow<Boolean> = dataStore.data.map { it[dntExtKey] ?: true }
 
     suspend fun setThemeMode(mode: String) {
         dataStore.edit { it[themeKey] = mode }
@@ -88,6 +94,17 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     }
 
     suspend fun setDnt(enabled: Boolean) {
+        dataStore.edit { it[dntKey] = enabled }
+    }
+    suspend fun setSiteDark(enabled: Boolean) {
+        dataStore.edit { it[siteDarkKey] = enabled }
+    }
+    suspend fun setExtAdBlock(enabled: Boolean) {
+        dataStore.edit { it[adBlockExtKey] = enabled }
+        dataStore.edit { it[adBlockKey] = enabled }
+    }
+    suspend fun setExtDnt(enabled: Boolean) {
+        dataStore.edit { it[dntExtKey] = enabled }
         dataStore.edit { it[dntKey] = enabled }
     }
 }

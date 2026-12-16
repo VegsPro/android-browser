@@ -151,6 +151,7 @@
 
   // Android can call setCode / getCode
   window.editorApi = { setCode: setCode, getCode: getCode, refresh: function(){ editor.refresh(); } };
+  if (window.__pendingCode) { setCode(window.__pendingCode); window.__pendingCode = null; }
 </script>
 </body>
 </html>

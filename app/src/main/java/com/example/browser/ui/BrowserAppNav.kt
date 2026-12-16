@@ -1,11 +1,21 @@
 package com.example.browser.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
 import com.example.browser.ui.screens.BookmarksScreen
 import com.example.browser.ui.screens.BrowserScreen
 import com.example.browser.ui.screens.HistoryScreen
@@ -13,47 +23,58 @@ import com.example.browser.ui.screens.SettingsScreen
 import com.example.browser.ui.viewmodel.BrowserViewModel
 import com.example.browser.ui.viewmodel.SettingsViewModel
 
+/**
+ * Browser stays composed under overlays so WebView/page state is never destroyed
+ * when opening Settings / Bookmarks / History.
+ */
 @Composable
 fun BrowserAppNav() {
-    val navController = rememberNavController()
     val browserVm: BrowserViewModel = hiltViewModel()
     val settingsVm: SettingsViewModel = hiltViewModel()
+    var overlay by rememberSaveable { mutableStateOf<String?>(null) }
 
-    NavHost(navController = navController, startDestination = "browser") {
-        composable("browser") {
-            BrowserScreen(
-                viewModel = browserVm,
-                settingsViewModel = settingsVm,
-                onOpenSettings = { navController.navigate("settings") },
-                onOpenBookmarks = { navController.navigate("bookmarks") },
-                onOpenHistory = { navController.navigate("history") }
-            )
-        }
-        composable("settings") {
-            SettingsScreen(
-                viewModel = settingsVm,
-                onBack = { navController.popBackStack() }
-            )
-        }
-        composable("bookmarks") {
-            BookmarksScreen(
-                viewModel = browserVm,
-                onBack = { navController.popBackStack() },
-                onOpenUrl = { url ->
-                    browserVm.newTab(url)
-                    navController.popBackStack()
-                }
-            )
-        }
-        composable("history") {
-            HistoryScreen(
-                viewModel = browserVm,
-                onBack = { navController.popBackStack() },
-                onOpenUrl = { url ->
-                    browserVm.newTab(url)
-                    navController.popBackStack()
-                }
-            )
+    BackHandler(enabled = overlay != null) { overlay = null }
+
+    Box(Modifier.fillMaxSize()) {
+        BrowserScreen(
+            viewModel = browserVm,
+            settingsViewModel = settingsVm,
+            onOpenSettings = { overlay = "settings" },
+            onOpenBookmarks = { overlay = "bookmarks" },
+            onOpenHistory = { overlay = "history" }
+        )
+
+        AnimatedContent(
+            targetState = overlay,
+            transitionSpec = {
+                (slideInHorizontally { it } + fadeIn()) togetherWith
+                    (slideOutHorizontally { it } + fadeOut())
+            },
+            label = "overlay"
+        ) { target ->
+            when (target) {
+                "settings" -> SettingsScreen(
+                    viewModel = settingsVm,
+                    onBack = { overlay = null }
+                )
+                "bookmarks" -> BookmarksScreen(
+                    viewModel = browserVm,
+                    onBack = { overlay = null },
+                    onOpenUrl = { url ->
+                        browserVm.newTab(url)
+                        overlay = null
+                    }
+                )
+                "history" -> HistoryScreen(
+                    viewModel = browserVm,
+                    onBack = { overlay = null },
+                    onOpenUrl = { url ->
+                        browserVm.newTab(url)
+                        overlay = null
+                    }
+                )
+                else -> {}
+            }
         }
     }
 }

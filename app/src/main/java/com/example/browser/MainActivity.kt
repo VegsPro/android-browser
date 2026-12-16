@@ -18,6 +18,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Keep page position when IME opens during contentEditable edit
+        window.setSoftInputMode(
+            android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
         setContent {
             val settingsVm: SettingsViewModel = hiltViewModel()
             val themeMode by settingsVm.themeMode.collectAsState()

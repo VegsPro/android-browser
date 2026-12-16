@@ -57,6 +57,7 @@ class BrowserWebView @JvmOverloads constructor(
     var onPageFinishedCallback: ((String) -> Unit)? = null
     var onUrlChanged: ((String) -> Unit)? = null
     var adBlockEnabled: Boolean = true
+    var siteDarkEnabled: Boolean = true
     var hostsBlocklist: Set<String> = emptySet()
 
     private val editorBridge = HtmlEditorBridge(this)
@@ -131,7 +132,7 @@ class BrowserWebView @JvmOverloads constructor(
                 onPageFinishedCallback?.invoke(it)
             }
             evaluateJavascript(HtmlEditorBridge.INSPECTOR_JS, null)
-            forceDarkMode(true)
+            forceDarkMode(siteDarkEnabled)
         }
 
         override fun shouldInterceptRequest(
@@ -176,6 +177,7 @@ class BrowserWebView @JvmOverloads constructor(
             """.trimIndent(),
             null
         )
+        stabilizeEditFocus()
     }
 
     fun disableEditMode() {
@@ -196,10 +198,18 @@ class BrowserWebView @JvmOverloads constructor(
     }
 
     fun getOuterHtml(callback: (String) -> Unit) {
-        evaluateJavascript("(function(){ return document.documentElement.outerHTML; })();") { result ->
-            val html = result?.removeSurrounding("\"")?.replace("\\n", "\n")?.replace("\\\"", "\"")?.replace("\\\\", "\\") ?: ""
+        // Base64 avoids broken JSON unescaping of huge HTML
+        evaluateJavascript(
+            "(function(){try{return btoa(unescape(encodeURIComponent(document.documentElement.outerHTML)));}catch(e){return '';}})();"
+        ) { result ->
+            val b64 = result?.trim()?.removeSurrounding("\"") ?: ""
+            val html = try {
+                if (b64.isBlank()) ""
+                else String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), Charsets.UTF_8)
+            } catch (_: Exception) { "" }
             callback(html)
         }
+    }
     }
 
     fun applyHtml(html: String) {
@@ -229,8 +239,52 @@ class BrowserWebView @JvmOverloads constructor(
         evaluateJavascript(code, callback)
     }
 
+    /** Prevent page jump when focusing contentEditable under keyboard */
+    fun stabilizeEditFocus() {
+        evaluateJavascript(
+            """
+            (function(){
+              if (window.__browserFocusGuard) return;
+              window.__browserFocusGuard = true;
+              var lastY = window.scrollY;
+              document.addEventListener('focusin', function(e){
+                lastY = window.scrollY;
+                setTimeout(function(){
+                  window.scrollTo(0, lastY);
+                  if (e.target && e.target.scrollIntoViewIfNeeded) {
+                    try { e.target.scrollIntoViewIfNeeded(false); } catch(err) {}
+                  }
+                }, 50);
+                setTimeout(function(){ window.scrollTo(0, lastY); }, 300);
+              }, true);
+              // Keep visual viewport from jumping content under IME
+              if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', function(){
+                  window.scrollTo(0, lastY);
+                });
+              }
+            })();
+            """.trimIndent(),
+            null
+        )
+    }
+
     fun forceDarkMode(enabled: Boolean) {
-        if (!enabled) return
+        if (!enabled) {
+            evaluateJavascript(
+                "(function(){var s=document.getElementById('__browser_force_dark');if(s)s.remove();document.documentElement.style.colorScheme='';})();",
+                null
+            )
+            if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.FORCE_DARK)) {
+                try {
+                    androidx.webkit.WebSettingsCompat.setForceDark(
+                        settings,
+                        androidx.webkit.WebSettingsCompat.FORCE_DARK_OFF
+                    )
+                } catch (_: Throwable) {}
+            }
+            return
+        }
         // Aggressive site dark theme (Google/Yandex/etc.)
         evaluateJavascript(
             """

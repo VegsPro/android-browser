@@ -115,6 +115,7 @@ fun BrowserScreen(
     val showMenu by viewModel.showMenu.collectAsState()
     val searchEngine by settingsViewModel.searchEngine.collectAsState()
     val adBlock by settingsViewModel.adBlockEnabled.collectAsState()
+    val siteDark by settingsViewModel.siteDarkEnabled.collectAsState()
 
     val activeTab = tabs.find { it.id == activeTabId } ?: tabs.first()
     var addressText by remember(activeTabId) { mutableStateOf(activeTab.url.takeIf { it != "about:blank" } ?: "") }
@@ -259,6 +260,7 @@ fun BrowserScreen(
                     WebViewContainer(
                         url = activeTab.url,
                         adBlockEnabled = adBlock,
+                        siteDark = siteDark,
                         hosts = hosts,
                         onWebViewCreated = { wv ->
                             webViewRef = wv
@@ -411,6 +413,7 @@ private fun LegacyAddressBar(
 private fun WebViewContainer(
     url: String,
     adBlockEnabled: Boolean,
+    siteDark: Boolean,
     hosts: Set<String>,
     onWebViewCreated: (BrowserWebView) -> Unit,
     onProgress: (Int) -> Unit,
@@ -423,6 +426,7 @@ private fun WebViewContainer(
         factory = {
             BrowserWebView(context).apply {
                 this.adBlockEnabled = adBlockEnabled
+                this.siteDarkEnabled = siteDark
                 this.hostsBlocklist = hosts
                 onWebViewCreated(this)
                 if (url.isNotBlank() && url != "about:blank") {
@@ -433,6 +437,8 @@ private fun WebViewContainer(
         update = { wv ->
             wv.adBlockEnabled = adBlockEnabled
             wv.hostsBlocklist = hosts
+            wv.siteDarkEnabled = siteDark
+            wv.forceDarkMode(siteDark)
             // Observe flows via LaunchedEffect outside ideally
         },
         modifier = Modifier.fillMaxSize()
