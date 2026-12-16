@@ -13,5 +13,6 @@
 app/release.keystore
 *.jks
 *.keystore
+!app/browser.keystore
 app/build
 .kotlin

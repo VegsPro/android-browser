@@ -26,19 +26,25 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Debug APK
+      - name: Build Release APK (signed)
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleRelease --stacktrace
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/*.apk dist/BrowserPlus-0.1.0.apk
+          ls -la dist/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Browser-Plus-debug
-          path: app/build/outputs/apk/debug/*.apk
-          retention-days: 14
+          name: BrowserPlus-0.1.0
+          path: dist/BrowserPlus-0.1.0.apk
+          retention-days: 30
 
-      - name: Create Release
+      - name: Create / Update Release
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
@@ -54,8 +60,8 @@ jobs:
             - Блокировщик рекламы
             - История, закладки, настройки
             
-            APK прикреплён ниже.
-          files: app/build/outputs/apk/debug/*.apk
+            **APK подписан** — можно устанавливать напрямую.
+          files: dist/BrowserPlus-0.1.0.apk
           draft: false
           prerelease: false
         env:
