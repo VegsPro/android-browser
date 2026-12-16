@@ -1,0 +1,27 @@
+# Basic ad/tracker hosts (sample)
+doubleclick.net
+googlesyndication.com
+googleadservices.com
+adservice.google.com
+pagead2.googlesyndication.com
+ads.youtube.com
+adnxs.com
+adsafeprotected.com
+advertising.com
+adform.net
+criteo.com
+outbrain.com
+taboola.com
+scorecardresearch.com
+quantserve.com
+facebook.com/tr
+connect.facebook.net
+analytics.google.com
+google-analytics.com
+googletagmanager.com
+hotjar.com
+mouseflow.com
+fullstory.com
+segment.io
+mixpanel.com
+amplitude.com
