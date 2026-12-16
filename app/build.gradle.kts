@@ -11,37 +11,36 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.browser"
+        applicationId = "com.vegspro.browserplus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Same pattern as VpEgs / VixHub
     signingConfigs {
-        create("release") {
-            storeFile = file("browser.keystore")
+        create("browser") {
+            storeFile = file("../keystore/browser.jks")
             storePassword = "browser123secure"
-            keyAlias = "release"
+            keyAlias = "browser"
             keyPassword = "browser123secure"
         }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("browser")
+        }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+            signingConfig = signingConfigs.getByName("browser")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-        }
-        debug {
-            isMinifyEnabled = false
-            // Keep same applicationId so updates work; sign with same key
-            signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
