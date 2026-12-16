@@ -265,7 +265,7 @@ fun BrowserScreen(
                     onOpenSettings = onOpenSettings
                 )
             } else {
-                key(activeTabId) {
+                androidx.compose.runtime.key(activeTabId) {
                     WebViewContainer(
                         url = activeTab.url,
                         adBlockEnabled = adBlock,
@@ -515,7 +515,4 @@ private fun normalizeUrl(input: String, searchEngine: String): String {
     }
 }
 
-@Composable
-private fun key(key: Any?, content: @Composable () -> Unit) {
-    androidx.compose.runtime.key(key, content)
-}
+
