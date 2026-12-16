@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/dialog/dialog.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/search/matchesonscrollbar.min.css"/>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#0d1117; color:#e6edf3; font-family: system-ui, sans-serif; }
+  #toolbar {
+    display:flex; gap:6px; flex-wrap:wrap; padding:8px; background:#161b22;
+    border-bottom:1px solid #30363d; position:sticky; top:0; z-index:5;
+  }
+  #toolbar button, #toolbar select {
+    background:#21262d; color:#e6edf3; border:1px solid #30363d; border-radius:8px;
+    padding:6px 10px; font-size:12px;
+  }
+  #toolbar button.primary { background:#1f6feb; border-color:#1f6feb; }
+  #toolbar button.ai { background:#238636; border-color:#238636; }
+  #editorWrap { height: calc(100% - 48px); }
+  .CodeMirror { height:100% !important; font-size:13px; line-height:1.45; }
+  #aiPanel {
+    display:none; position:fixed; left:0; right:0; bottom:0; max-height:45%;
+    background:#161b22; border-top:1px solid #30363d; padding:10px; z-index:10;
+  }
+  #aiPanel.open { display:flex; flex-direction:column; gap:8px; }
+  #aiOut {
+    flex:1; overflow:auto; background:#0d1117; border:1px solid #30363d;
+    border-radius:8px; padding:8px; font-size:12px; white-space:pre-wrap; min-height:60px;
+  }
+  #aiIn {
+    width:100%; box-sizing:border-box; background:#0d1117; color:#e6edf3;
+    border:1px solid #30363d; border-radius:8px; padding:8px; font-size:13px;
+  }
+  #status { font-size:11px; color:#8b949e; padding:0 8px 6px; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <select id="mode">
+    <option value="htmlmixed">HTML</option>
+    <option value="css">CSS</option>
+    <option value="javascript">JS</option>
+  </select>
+  <button class="primary" onclick="applyCode()">Применить</button>
+  <button onclick="formatRough()">Формат</button>
+  <button class="ai" onclick="toggleAi()">AI ✦</button>
+  <button onclick="copyCode()">Копировать</button>
+</div>
+<div id="status">CodeMirror · подсветка синтаксиса · виртуальный скролл</div>
+<div id="editorWrap"><textarea id="code"></textarea></div>
+<div id="aiPanel">
+  <div style="font-size:12px;color:#8b949e">AI-помощник (бесплатный, без ключа) — опиши правку HTML</div>
+  <textarea id="aiIn" rows="2" placeholder="Например: сделай все заголовки синими, удали рекламу, добавь тёмный фон..."></textarea>
+  <div style="display:flex;gap:6px">
+    <button class="ai" onclick="runAi()">Сгенерировать правку</button>
+    <button onclick="applyAiSuggestion()">Вставить в редактор</button>
+    <button onclick="toggleAi()">Закрыть</button>
+  </div>
+  <div id="aiOut"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/fold/xml-fold.min.js"></script>
+<script>
+  var editor = CodeMirror.fromTextArea(document.getElementById('code'), {
+    mode: 'htmlmixed',
+    theme: 'material-darker',
+    lineNumbers: true,
+    lineWrapping: true,
+    matchBrackets: true,
+    autoCloseBrackets: true,
+    styleActiveLine: true,
+    indentUnit: 2,
+    tabSize: 2,
+    viewportMargin: 40
+  });
+
+  var lastAi = '';
+
+  function setCode(text) {
+    editor.setValue(text || '');
+    editor.refresh();
+  }
+  function getCode() { return editor.getValue(); }
+
+  document.getElementById('mode').addEventListener('change', function(e) {
+    editor.setOption('mode', e.target.value);
+  });
+
+  function applyCode() {
+    if (window.AndroidEditorBridge) {
+      AndroidEditorBridge.onApply(getCode());
+    }
+  }
+  function copyCode() {
+    if (window.AndroidEditorBridge) AndroidEditorBridge.onCopy(getCode());
+  }
+  function formatRough() {
+    // lightweight indent for HTML tags
+    var src = getCode();
+    try {
+      var pretty = src
+        .replace(/>\s*</g, '>\n<')
+        .split('\n')
+        .map(function(line){ return line.trim(); })
+        .join('\n');
+      var indent = 0;
+      pretty = pretty.split('\n').map(function(line) {
+        if (line.match(/^<\//)) indent = Math.max(indent - 1, 0);
+        var out = '  '.repeat(indent) + line;
+        if (line.match(/^<[^/!][^>]*[^/]>$/) && !line.match(/<(img|br|hr|input|meta|link|source|area|col|embed|wbr)/i)) indent++;
+        return out;
+      }).join('\n');
+      setCode(pretty);
+    } catch(e) {}
+  }
+  function toggleAi() {
+    document.getElementById('aiPanel').classList.toggle('open');
+  }
+  async function runAi() {
+    var prompt = document.getElementById('aiIn').value.trim();
+    var out = document.getElementById('aiOut');
+    if (!prompt) { out.textContent = 'Введите задачу'; return; }
+    out.textContent = 'Думаю…';
+    var code = getCode();
+    var snippet = code.length > 12000 ? code.slice(0, 12000) + '\n<!-- truncated -->' : code;
+    var full = 'You are an HTML/CSS assistant. Return ONLY the full updated HTML (or CSS/JS if that is the mode), no markdown fences.\nTask: ' + prompt + '\n\nCurrent code:\n' + snippet;
+    try {
+      var url = 'https://text.pollinations.ai/' + encodeURIComponent(full);
+      var res = await fetch(url, { method: 'GET' });
+      var text = await res.text();
+      lastAi = text.replace(/^```[a-zA-Z]*\n?/, '').replace(/```$/, '').trim();
+      out.textContent = lastAi.slice(0, 4000) + (lastAi.length > 4000 ? '\n…' : '');
+    } catch (e) {
+      out.textContent = 'Ошибка AI: ' + e;
+    }
+  }
+  function applyAiSuggestion() {
+    if (lastAi) setCode(lastAi);
+  }
+
+  // Android can call setCode / getCode
+  window.editorApi = { setCode: setCode, getCode: getCode, refresh: function(){ editor.refresh(); } };
+</script>
+</body>
+</html>

@@ -130,8 +130,8 @@ class BrowserWebView @JvmOverloads constructor(
                 _url.value = it
                 onPageFinishedCallback?.invoke(it)
             }
-            // Inject editor helpers if needed
             evaluateJavascript(HtmlEditorBridge.INSPECTOR_JS, null)
+            forceDarkMode(true)
         }
 
         override fun shouldInterceptRequest(
@@ -230,12 +230,67 @@ class BrowserWebView @JvmOverloads constructor(
     }
 
     fun forceDarkMode(enabled: Boolean) {
-        if (enabled) {
-            injectCss("""
-                html, body { background: #121212 !important; color: #e0e0e0 !important; }
-                a { color: #8ab4f8 !important; }
-                img, video { opacity: 0.85; }
-            """.trimIndent())
+        if (!enabled) return
+        // Aggressive site dark theme (Google/Yandex/etc.)
+        evaluateJavascript(
+            """
+            (function() {
+              if (document.getElementById('__browser_force_dark')) return;
+              var s = document.createElement('style');
+              s.id = '__browser_force_dark';
+              s.textContent = `
+                html { color-scheme: dark !important; }
+                html, body, main, #main, #content, .content, [role="main"] {
+                  background: #0d1117 !important;
+                  background-color: #0d1117 !important;
+                  color: #e6edf3 !important;
+                }
+                div, section, article, header, footer, nav, aside, form {
+                  background-color: transparent !important;
+                  color: inherit !important;
+                }
+                a, a * { color: #8ab4f8 !important; }
+                input, textarea, select, button {
+                  background: #161b22 !important;
+                  color: #e6edf3 !important;
+                  border-color: #30363d !important;
+                }
+                img, video, canvas { opacity: 0.92; }
+                /* Google */
+                .g, .rc, .tF2Cxc, .MjjYud, .kvH3gc, .appbar, #searchform, .sfbg, .RNNXgb, .A8SBwf {
+                  background: transparent !important;
+                  color: #e6edf3 !important;
+                }
+                .sbl1, .YNBq7c, .VuuXrf, .aCOpRe, .IsZvec, .st { color: #9aa0a6 !important; }
+                /* common cards */
+                [class*="card"], [class*="Card"], [class*="tile"], [class*="Tile"] {
+                  background: #161b22 !important;
+                }
+              `;
+              document.documentElement.appendChild(s);
+              document.documentElement.style.colorScheme = 'dark';
+              document.documentElement.style.background = '#0d1117';
+              if (document.body) {
+                document.body.style.background = '#0d1117';
+                document.body.style.color = '#e6edf3';
+              }
+            })();
+            """.trimIndent(),
+            null
+        )
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.FORCE_DARK)) {
+            try {
+                androidx.webkit.WebSettingsCompat.setForceDark(
+                    settings,
+                    androidx.webkit.WebSettingsCompat.FORCE_DARK_ON
+                )
+            } catch (_: Throwable) {}
+        }
+        if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.ALGORITHMIC_DARKENING)) {
+            try {
+                androidx.webkit.WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, true)
+            } catch (_: Throwable) {}
         }
     }
 }
+

@@ -84,6 +84,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.example.browser.ui.components.EditModeBar
+import com.example.browser.ui.components.StylishAddressBar
+import com.example.browser.ui.components.StylishBottomBar
+import com.example.browser.ui.icons.BrowserIcons
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import com.example.browser.ui.components.HtmlEditorSheet
 import com.example.browser.ui.components.NewTabPage
 import com.example.browser.ui.components.TabsSheet
@@ -159,7 +165,7 @@ fun BrowserScreen(
                 } else {
                     TopAppBar(
                         title = {
-                            AddressBar(
+                            StylishAddressBar(
                                 text = addressText,
                                 onTextChange = { addressText = it },
                                 isFocused = isAddressFocused,
@@ -214,40 +220,24 @@ fun BrowserScreen(
             }
         },
         bottomBar = {
-            if (!isEditMode) {
-                BottomAppBar(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 3.dp
-                ) {
-                    IconButton(
-                        onClick = { webViewRef?.goBack() },
-                        enabled = activeTab.canGoBack
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
-                    }
-                    IconButton(
-                        onClick = { webViewRef?.goForward() },
-                        enabled = activeTab.canGoForward
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, "Вперёд")
-                    }
-                    IconButton(onClick = {
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !isEditMode,
+                enter = expandVertically(animationSpec = tween(220)) + fadeIn(),
+                exit = shrinkVertically(animationSpec = tween(180)) + fadeOut()
+            ) {
+                StylishBottomBar(
+                    canGoBack = activeTab.canGoBack,
+                    canGoForward = activeTab.canGoForward,
+                    tabCount = tabs.size,
+                    onBack = { webViewRef?.goBack() },
+                    onForward = { webViewRef?.goForward() },
+                    onHome = {
                         viewModel.updateTab(activeTabId) { it.copy(url = "about:blank", title = "Новая вкладка") }
                         addressText = ""
-                    }) {
-                        Icon(Icons.Default.Home, "Домой")
-                    }
-                    IconButton(onClick = { viewModel.toggleTabs() }) {
-                        BadgedBox(badge = {
-                            if (tabs.size > 1) Badge { Text("${tabs.size}") }
-                        }) {
-                            Icon(Icons.Default.Tab, "Вкладки")
-                        }
-                    }
-                    IconButton(onClick = { viewModel.toggleMenu() }) {
-                        Icon(Icons.Default.MoreVert, "Меню")
-                    }
-                }
+                    },
+                    onTabs = { viewModel.toggleTabs() },
+                    onMenu = { viewModel.toggleMenu() }
+                )
             }
         }
     ) { padding ->
@@ -335,7 +325,7 @@ fun BrowserScreen(
 }
 
 @Composable
-private fun AddressBar(
+private fun LegacyAddressBar(
     text: String,
     onTextChange: (String) -> Unit,
     isFocused: Boolean,
