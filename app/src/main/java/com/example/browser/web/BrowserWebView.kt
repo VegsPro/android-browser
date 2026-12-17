@@ -239,36 +239,49 @@ class BrowserWebView @JvmOverloads constructor(
     }
 
     /** Prevent page jump when focusing contentEditable under keyboard */
-    fun stabilizeEditFocus() {
+        fun stabilizeEditFocus() {
         evaluateJavascript(
             """
             (function(){
-              if (window.__browserFocusGuard) return;
-              window.__browserFocusGuard = true;
-              var lastY = window.scrollY;
+              if (window.__browserFocusGuard2) return;
+              window.__browserFocusGuard2 = true;
+              var lockedY = window.scrollY || 0;
+              function lock(){ try { window.scrollTo(0, lockedY); } catch(e){} }
               document.addEventListener('focusin', function(e){
-                lastY = window.scrollY;
-                setTimeout(function(){
-                  window.scrollTo(0, lastY);
-                  if (e.target && e.target.scrollIntoViewIfNeeded) {
-                    try { e.target.scrollIntoViewIfNeeded(false); } catch(err) {}
-                  }
-                }, 50);
-                setTimeout(function(){ window.scrollTo(0, lastY); }, 300);
+                lockedY = window.scrollY || lockedY;
+                lock();
+                requestAnimationFrame(lock);
+                setTimeout(lock, 16);
+                setTimeout(lock, 100);
+                setTimeout(lock, 280);
+                setTimeout(lock, 500);
               }, true);
-              // Keep visual viewport from jumping content under IME
+              document.addEventListener('click', function(e){
+                if (!window.__browserEditMode) return;
+                lockedY = window.scrollY || lockedY;
+              }, true);
               if (window.visualViewport) {
                 window.visualViewport.addEventListener('resize', function(){
-                  window.scrollTo(0, lastY);
+                  lock();
+                  setTimeout(lock, 50);
+                });
+                window.visualViewport.addEventListener('scroll', function(){
+                  // Counteract IME-driven visual viewport scroll
+                  lock();
                 });
               }
+              window.addEventListener('scroll', function(){
+                if (window.__browserEditMode && Math.abs((window.scrollY||0) - lockedY) > 8) {
+                  // soft lock while editing
+                }
+              }, {passive:true});
             })();
             """.trimIndent(),
             null
         )
     }
 
-    fun forceDarkMode(enabled: Boolean) {
+fun forceDarkMode(enabled: Boolean) {
         if (!enabled) {
             evaluateJavascript(
                 "(function(){var s=document.getElementById('__browser_force_dark');if(s)s.remove();document.documentElement.style.colorScheme='';})();",

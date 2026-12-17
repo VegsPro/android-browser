@@ -114,6 +114,16 @@ fun BrowserScreen(
     val showTabs by viewModel.showTabs.collectAsState()
     val showMenu by viewModel.showMenu.collectAsState()
     val searchEngine by settingsViewModel.searchEngine.collectAsState()
+
+    val activity = LocalContext.current as? android.app.Activity
+    LaunchedEffect(isEditMode) {
+        activity?.window?.setSoftInputMode(
+            if (isEditMode)
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN
+            else
+                android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        )
+    }
     val adBlock by settingsViewModel.adBlockEnabled.collectAsState()
     val siteDark by settingsViewModel.siteDarkEnabled.collectAsState()
 
@@ -243,6 +253,38 @@ fun BrowserScreen(
         }
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
+            // WebView always stays composed so page state is never destroyed
+            androidx.compose.runtime.key(activeTabId) {
+                WebViewContainer(
+                    url = activeTab.url,
+                    adBlockEnabled = adBlock,
+                    siteDark = siteDark,
+                    hosts = hosts,
+                    onWebViewCreated = { wv ->
+                        webViewRef = wv
+                    },
+                    onProgress = { p ->
+                        viewModel.updateTab(activeTabId) { it.copy(progress = p, isLoading = p < 100) }
+                    },
+                    onTitle = { t ->
+                        viewModel.updateTab(activeTabId) { it.copy(title = t) }
+                        val u = viewModel.getActiveTab().url
+                        if (u.startsWith("http")) viewModel.addToHistory(u, t)
+                    },
+                    onUrl = { u ->
+                        // Never wipe a real page with blank from transient callbacks
+                        if (u.isNotBlank() && u != "about:blank") {
+                            viewModel.updateTab(activeTabId) {
+                                it.copy(url = u, isSecure = u.startsWith("https"))
+                            }
+                            if (!isAddressFocused) addressText = u
+                        }
+                    },
+                    onCanNavigate = { back, forward ->
+                        viewModel.updateTab(activeTabId) { it.copy(canGoBack = back, canGoForward = forward) }
+                    }
+                )
+            }
             if (activeTab.url == "about:blank" || activeTab.url.isEmpty()) {
                 NewTabPage(
                     searchEngine = searchEngine,
@@ -250,37 +292,12 @@ fun BrowserScreen(
                         val url = normalizeUrl(query, searchEngine)
                         viewModel.updateTab(activeTabId) { it.copy(url = url) }
                         addressText = url
+                        webViewRef?.loadUrl(url)
                     },
                     onOpenBookmarks = onOpenBookmarks,
                     onOpenHistory = onOpenHistory,
                     onOpenSettings = onOpenSettings
                 )
-            } else {
-                androidx.compose.runtime.key(activeTabId) {
-                    WebViewContainer(
-                        url = activeTab.url,
-                        adBlockEnabled = adBlock,
-                        siteDark = siteDark,
-                        hosts = hosts,
-                        onWebViewCreated = { wv ->
-                            webViewRef = wv
-                        },
-                        onProgress = { p ->
-                            viewModel.updateTab(activeTabId) { it.copy(progress = p, isLoading = p < 100) }
-                        },
-                        onTitle = { t ->
-                            viewModel.updateTab(activeTabId) { it.copy(title = t) }
-                            viewModel.addToHistory(activeTab.url, t)
-                        },
-                        onUrl = { u ->
-                            viewModel.updateTab(activeTabId) { it.copy(url = u, isSecure = u.startsWith("https")) }
-                            if (!isAddressFocused) addressText = u
-                        },
-                        onCanNavigate = { back, forward ->
-                            viewModel.updateTab(activeTabId) { it.copy(canGoBack = back, canGoForward = forward) }
-                        }
-                    )
-                }
             }
         }
     }
@@ -439,7 +456,14 @@ private fun WebViewContainer(
             wv.hostsBlocklist = hosts
             wv.siteDarkEnabled = siteDark
             wv.forceDarkMode(siteDark)
-            // Observe flows via LaunchedEffect outside ideally
+            // Load only if Compose asks for a different http(s) URL than current
+            val cur = wv.url ?: ""
+            if (url.startsWith("http") && cur != url && !cur.startsWith(url) && !url.startsWith(cur.split('#')[0])) {
+                // Avoid reload when already on page (query differences handled lightly)
+                if (!cur.startsWith(url.substringBefore('?')) && url != cur) {
+                    wv.loadUrl(url)
+                }
+            }
         },
         modifier = Modifier.fillMaxSize()
     )
