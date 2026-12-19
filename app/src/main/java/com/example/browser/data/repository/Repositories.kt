@@ -63,8 +63,8 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     private val adBlockExtKey = booleanPreferencesKey("ext_adblock")
     private val dntExtKey = booleanPreferencesKey("ext_dnt")
 
-    val themeMode: Flow<String> = dataStore.data.map { it[themeKey] ?: "system" }
-    val dynamicColor: Flow<Boolean> = dataStore.data.map { it[dynamicColorKey] ?: true }
+    val themeMode: Flow<String> = dataStore.data.map { it[themeKey] ?: "dark" }
+    val dynamicColor: Flow<Boolean> = dataStore.data.map { it[dynamicColorKey] ?: false }
     val searchEngine: Flow<String> = dataStore.data.map { it[searchEngineKey] ?: "google" }
     val adBlockEnabled: Flow<Boolean> = dataStore.data.map { it[adBlockKey] ?: true }
     val jsEnabled: Flow<Boolean> = dataStore.data.map { it[jsEnabledKey] ?: true }

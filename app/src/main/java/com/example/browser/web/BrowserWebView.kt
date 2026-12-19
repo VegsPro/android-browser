@@ -58,6 +58,12 @@ class BrowserWebView @JvmOverloads constructor(
     var onUrlChanged: ((String) -> Unit)? = null
     var adBlockEnabled: Boolean = true
     var siteDarkEnabled: Boolean = true
+    var jsEnabledFlag: Boolean = true
+        set(value) {
+            field = value
+            settings.javaScriptEnabled = value
+        }
+    var dntEnabled: Boolean = true
     var hostsBlocklist: Set<String> = emptySet()
 
     private val editorBridge = HtmlEditorBridge(this)
@@ -195,6 +201,12 @@ class BrowserWebView @JvmOverloads constructor(
             """.trimIndent(),
             null
         )
+    }
+
+    fun loadUrlSmart(url: String) {
+        val headers = mutableMapOf<String, String>()
+        if (dntEnabled) headers["DNT"] = "1"
+        if (headers.isEmpty()) loadUrl(url) else loadUrl(url, headers)
     }
 
     fun getOuterHtml(callback: (String) -> Unit) {

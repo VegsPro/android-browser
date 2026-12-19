@@ -35,31 +35,30 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/BrowserPlus-0.1.4.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/BrowserPlus-0.2.0.apk
           ls -la dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: BrowserPlus-APK
-          path: dist/BrowserPlus-0.1.4.apk
+          path: dist/BrowserPlus-0.2.0.apk
           if-no-files-found: error
 
       - if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.1.4
-          name: Browser+ v0.1.4
+          tag_name: v0.2.0
+          name: Browser+ v0.2.0 — Premium UI
           body: |
-            ## Browser+ v0.1.4
+            ## Browser+ v0.2.0 — Premium redesign
 
-            Исправлен установочный пакет (подпись + иконки + applicationId).
+            - Премиальная палитра (чёрный / графит / акцент)
+            - Единый UI: NTP, chrome, вкладки, настройки
+            - Настройки расширений реально применяются (JS, AdBlock, DNT, site dark)
+            - HTML-редактор: чанки + AI через Android
+            - Сохранение страницы при открытии настроек
 
-            - Подпись как в VpEgs/VixHub (JKS, debug+release)
-            - Полные mipmap-иконки
-            - applicationId: `com.vegspro.browserplus`
-
-            Установите **BrowserPlus-0.1.4.apk**.
-          files: dist/BrowserPlus-0.1.4.apk
+          files: dist/BrowserPlus-0.2.0.apk
           draft: false
           prerelease: false
         env:

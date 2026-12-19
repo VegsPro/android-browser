@@ -126,6 +126,8 @@ fun BrowserScreen(
     }
     val adBlock by settingsViewModel.adBlockEnabled.collectAsState()
     val siteDark by settingsViewModel.siteDarkEnabled.collectAsState()
+    val jsEnabled by settingsViewModel.jsEnabled.collectAsState()
+    val dntEnabled by settingsViewModel.dntEnabled.collectAsState()
 
     val activeTab = tabs.find { it.id == activeTabId } ?: tabs.first()
     var addressText by remember(activeTabId) { mutableStateOf(activeTab.url.takeIf { it != "about:blank" } ?: "") }
@@ -187,7 +189,7 @@ fun BrowserScreen(
                                 onSubmit = {
                                     val url = normalizeUrl(addressText, searchEngine)
                                     viewModel.updateTab(activeTabId) { it.copy(url = url) }
-                                    webViewRef?.loadUrl(url)
+                                    webViewRef?.loadUrlSmart(url)
                                     focusManager.clearFocus()
                                 },
                                 onCancel = {
@@ -259,6 +261,8 @@ fun BrowserScreen(
                     url = activeTab.url,
                     adBlockEnabled = adBlock,
                     siteDark = siteDark,
+                    jsEnabled = jsEnabled,
+                    dntEnabled = dntEnabled,
                     hosts = hosts,
                     onWebViewCreated = { wv ->
                         webViewRef = wv
@@ -292,7 +296,7 @@ fun BrowserScreen(
                         val url = normalizeUrl(query, searchEngine)
                         viewModel.updateTab(activeTabId) { it.copy(url = url) }
                         addressText = url
-                        webViewRef?.loadUrl(url)
+                        webViewRef?.loadUrlSmart(url)
                     },
                     onOpenBookmarks = onOpenBookmarks,
                     onOpenHistory = onOpenHistory,
@@ -431,6 +435,8 @@ private fun WebViewContainer(
     url: String,
     adBlockEnabled: Boolean,
     siteDark: Boolean,
+    jsEnabled: Boolean,
+    dntEnabled: Boolean,
     hosts: Set<String>,
     onWebViewCreated: (BrowserWebView) -> Unit,
     onProgress: (Int) -> Unit,
@@ -444,10 +450,12 @@ private fun WebViewContainer(
             BrowserWebView(context).apply {
                 this.adBlockEnabled = adBlockEnabled
                 this.siteDarkEnabled = siteDark
+                this.jsEnabledFlag = jsEnabled
+                this.dntEnabled = dntEnabled
                 this.hostsBlocklist = hosts
                 onWebViewCreated(this)
                 if (url.isNotBlank() && url != "about:blank") {
-                    loadUrl(url)
+                    loadUrlSmart(url)
                 }
             }
         },
@@ -455,6 +463,8 @@ private fun WebViewContainer(
             wv.adBlockEnabled = adBlockEnabled
             wv.hostsBlocklist = hosts
             wv.siteDarkEnabled = siteDark
+            wv.jsEnabledFlag = jsEnabled
+            wv.dntEnabled = dntEnabled
             wv.forceDarkMode(siteDark)
             // Load only if Compose asks for a different http(s) URL than current
             val cur = wv.url ?: ""

@@ -19,7 +19,7 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "system")
 
     val dynamicColor: StateFlow<Boolean> = repo.dynamicColor
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     val searchEngine: StateFlow<String> = repo.searchEngine
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "google")

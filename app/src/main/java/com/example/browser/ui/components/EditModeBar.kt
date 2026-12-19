@@ -1,15 +1,7 @@
 package com.example.browser.ui.components
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -19,9 +11,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.browser.ui.icons.BrowserIcons
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,7 +24,7 @@ fun EditModeBar(
     onExit: () -> Unit,
     onOpenEditor: () -> Unit
 ) {
-    Surface(color = MaterialTheme.colorScheme.tertiaryContainer) {
+    Surface(color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)) {
         TopAppBar(
             title = {
                 Text(
@@ -42,24 +34,22 @@ fun EditModeBar(
             },
             actions = {
                 IconButton(onClick = onOpenEditor) {
-                    Icon(Icons.Default.Code, "Редактор кода")
-                }
-                IconButton(onClick = onPreview) {
-                    Icon(Icons.Default.Visibility, "Предпросмотр")
+                    Icon(BrowserIcons.Code, "Редактор кода", tint = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = onSave) {
-                    Icon(Icons.Default.Save, "Сохранить")
+                    Icon(BrowserIcons.Star, "Сохранить", tint = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = onReset) {
-                    Icon(Icons.Default.Refresh, "Сброс")
+                    Icon(BrowserIcons.Refresh, "Сброс", tint = MaterialTheme.colorScheme.primary)
                 }
                 IconButton(onClick = onExit) {
-                    Icon(Icons.Default.Close, "Выйти")
+                    Icon(BrowserIcons.Close, "Выйти", tint = MaterialTheme.colorScheme.error)
                 }
             },
             colors = TopAppBarDefaults.topAppBarColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer
-            )
+                containerColor = MaterialTheme.colorScheme.surface
+            ),
+            modifier = Modifier.statusBarsPadding()
         )
     }
 }
