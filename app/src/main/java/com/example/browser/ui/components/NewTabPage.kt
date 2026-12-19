@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -40,12 +41,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.example.browser.ui.icons.BrowserIcons
-import androidx.compose.material3.Icon
 
-data class QuickSite(val title: String, val url: String)
+data class QuickSite(
+    val title: String,
+    val url: String,
+    val iconUrl: String
+)
 
 @Composable
 fun NewTabPage(
@@ -58,14 +64,14 @@ fun NewTabPage(
     var query by remember { mutableStateOf("") }
 
     val frequentlyVisited = listOf(
-        QuickSite("Google", "https://www.google.com"),
-        QuickSite("YouTube", "https://www.youtube.com"),
-        QuickSite("Wikipedia", "https://wikipedia.org"),
-        QuickSite("GitHub", "https://github.com"),
-        QuickSite("Reddit", "https://reddit.com"),
-        QuickSite("X", "https://x.com"),
-        QuickSite("DuckDuckGo", "https://duckduckgo.com"),
-        QuickSite("Yandex", "https://yandex.ru")
+        QuickSite("Google", "https://www.google.com", "https://www.google.com/favicon.ico"),
+        QuickSite("YouTube", "https://www.youtube.com", "https://www.youtube.com/favicon.ico"),
+        QuickSite("Wikipedia", "https://wikipedia.org", "https://wikipedia.org/static/favicon/wikipedia.ico"),
+        QuickSite("GitHub", "https://github.com", "https://github.githubassets.com/favicons/favicon.svg"),
+        QuickSite("Reddit", "https://reddit.com", "https://www.redditstatic.com/desktop2x/img/favicon/favicon-32x32.png"),
+        QuickSite("X", "https://x.com", "https://abs.twimg.com/favicons/twitter.3.ico"),
+        QuickSite("DuckDuckGo", "https://duckduckgo.com", "https://duckduckgo.com/favicon.ico"),
+        QuickSite("Yandex", "https://yandex.ru", "https://yandex.ru/favicon.ico")
     )
 
     Box(
@@ -73,7 +79,6 @@ fun NewTabPage(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // subtle top gradient
         Box(
             Modifier
                 .fillMaxWidth()
@@ -147,7 +152,7 @@ fun NewTabPage(
                 columns = GridCells.Fixed(4),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.height(168.dp),
+                modifier = Modifier.height(176.dp),
                 userScrollEnabled = false
             ) {
                 items(frequentlyVisited) { site ->
@@ -200,12 +205,15 @@ private fun SiteTile(site: QuickSite, onClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
-                site.title.take(1),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
+            AsyncImage(
+                model = site.iconUrl,
+                contentDescription = site.title,
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(6.dp)),
+                contentScale = ContentScale.Fit
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 site.title,
                 style = MaterialTheme.typography.labelSmall,

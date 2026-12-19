@@ -3,145 +3,273 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"/>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css"/>
+<link rel="stylesheet" href="file:///android_asset/codemirror/codemirror.min.css"/>
+<link rel="stylesheet" href="file:///android_asset/codemirror/theme/material-darker.min.css"/>
+<link rel="stylesheet" href="file:///android_asset/codemirror/addon/dialog/dialog.min.css"/>
 <style>
-  html, body { margin:0; padding:0; height:100%; background:#0d1117; color:#e6edf3; font-family: system-ui, sans-serif; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #0d1117; color: #e6edf3;
+    font-family: system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  #root {
+    display: flex; flex-direction: column;
+    height: 100%; width: 100%;
+  }
   #toolbar {
-    display:flex; gap:6px; flex-wrap:wrap; padding:8px; background:#161b22;
-    border-bottom:1px solid #30363d; position:sticky; top:0; z-index:5;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 8px; background: #161b22;
+    border-bottom: 1px solid #30363d;
+    flex-shrink: 0;
   }
   #toolbar button, #toolbar select {
-    background:#21262d; color:#e6edf3; border:1px solid #30363d; border-radius:8px;
-    padding:6px 10px; font-size:12px;
+    background: #21262d; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 8px;
+    padding: 7px 11px; font-size: 12px;
   }
-  #toolbar button.primary { background:#1f6feb; border-color:#1f6feb; }
-  #toolbar button.ai { background:#238636; border-color:#238636; }
-  #editorWrap { height: calc(100% - 48px); }
-  .CodeMirror { height:100% !important; font-size:13px; line-height:1.45; }
+  #toolbar button.primary { background: #1f6feb; border-color: #1f6feb; }
+  #toolbar button.ai { background: #238636; border-color: #238636; }
+  #toolbar button:active { opacity: 0.85; }
+  #status {
+    font-size: 11px; color: #8b949e;
+    padding: 4px 10px; background: #0d1117;
+    border-bottom: 1px solid #21262d;
+    flex-shrink: 0;
+  }
+  #editorWrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    width: 100%;
+  }
+  .CodeMirror {
+    position: absolute !important;
+    top: 0; left: 0; right: 0; bottom: 0;
+    height: 100% !important;
+    width: 100% !important;
+    font-size: 13px;
+    line-height: 1.45;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
   #aiPanel {
-    display:none; position:fixed; left:0; right:0; bottom:0; max-height:45%;
-    background:#161b22; border-top:1px solid #30363d; padding:10px; z-index:10;
+    display: none; flex-direction: column; gap: 8px;
+    background: #161b22; border-top: 1px solid #30363d;
+    padding: 10px; max-height: 42%; flex-shrink: 0;
   }
-  #aiPanel.open { display:flex; flex-direction:column; gap:8px; }
+  #aiPanel.open { display: flex; }
   #aiOut {
-    flex:1; overflow:auto; background:#0d1117; border:1px solid #30363d;
-    border-radius:8px; padding:8px; font-size:12px; white-space:pre-wrap; min-height:60px; max-height:120px;
+    overflow: auto; background: #0d1117; border: 1px solid #30363d;
+    border-radius: 8px; padding: 8px; font-size: 12px;
+    white-space: pre-wrap; min-height: 48px; max-height: 100px;
   }
   #aiIn {
-    width:100%; box-sizing:border-box; background:#0d1117; color:#e6edf3;
-    border:1px solid #30363d; border-radius:8px; padding:8px; font-size:13px;
+    width: 100%; box-sizing: border-box; background: #0d1117; color: #e6edf3;
+    border: 1px solid #30363d; border-radius: 8px; padding: 8px; font-size: 13px;
   }
-  #status { font-size:11px; color:#8b949e; padding:0 8px 6px; }
 </style>
 </head>
 <body>
-<div id="toolbar">
-  <select id="mode">
-    <option value="htmlmixed">HTML</option>
-    <option value="css">CSS</option>
-    <option value="javascript">JS</option>
-  </select>
-  <button class="primary" onclick="applyCode()">Применить</button>
-  <button onclick="formatRough()">Формат</button>
-  <button class="ai" onclick="toggleAi()">AI ✦</button>
-  <button onclick="copyCode()">Копировать</button>
-</div>
-<div id="status">CodeMirror · подсветка · чанки кода с Android</div>
-<div id="editorWrap"><textarea id="code"></textarea></div>
-<div id="aiPanel">
-  <div style="font-size:12px;color:#8b949e">AI через Android (Pollinations, без ключа)</div>
-  <textarea id="aiIn" rows="2" placeholder="Например: все оценки замени на 5..."></textarea>
-  <div style="display:flex;gap:6px;flex-wrap:wrap">
-    <button class="ai" onclick="runAi()">Сгенерировать правку</button>
-    <button onclick="applyAiSuggestion()">Вставить в редактор</button>
-    <button onclick="toggleAi()">Закрыть</button>
+<div id="root">
+  <div id="toolbar">
+    <select id="mode">
+      <option value="htmlmixed">HTML</option>
+      <option value="css">CSS</option>
+      <option value="javascript">JS</option>
+    </select>
+    <button class="primary" id="btnApply">Применить</button>
+    <button id="btnFormat">Формат</button>
+    <button class="ai" id="btnAi">AI ✦</button>
+    <button id="btnCopy">Копировать</button>
+    <button id="btnFind">Найти</button>
   </div>
-  <div id="aiOut"></div>
+  <div id="status">Инициализация редактора…</div>
+  <div id="editorWrap"><textarea id="code"></textarea></div>
+  <div id="aiPanel">
+    <div style="font-size:12px;color:#8b949e">AI (Android → Pollinations)</div>
+    <textarea id="aiIn" rows="2" placeholder="Опиши правку HTML/CSS/JS…"></textarea>
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="ai" id="btnAiRun">Сгенерировать</button>
+      <button id="btnAiInsert">Вставить</button>
+      <button id="btnAiClose">Закрыть</button>
+    </div>
+    <div id="aiOut"></div>
+  </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="file:///android_asset/codemirror/codemirror.min.js"></script>
+<script src="file:///android_asset/codemirror/mode/xml/xml.min.js"></script>
+<script src="file:///android_asset/codemirror/mode/javascript/javascript.min.js"></script>
+<script src="file:///android_asset/codemirror/mode/css/css.min.js"></script>
+<script src="file:///android_asset/codemirror/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="file:///android_asset/codemirror/addon/edit/matchbrackets.min.js"></script>
+<script src="file:///android_asset/codemirror/addon/edit/closebrackets.min.js"></script>
+<script src="file:///android_asset/codemirror/addon/selection/active-line.min.js"></script>
+<script src="file:///android_asset/codemirror/addon/dialog/dialog.min.js"></script>
+<script src="file:///android_asset/codemirror/addon/search/searchcursor.min.js"></script>
+<script src="file:///android_asset/codemirror/addon/search/search.min.js"></script>
 <script>
+(function () {
+  var statusEl = document.getElementById('status');
+  function setStatus(t) { statusEl.textContent = t; }
+
+  if (typeof CodeMirror === 'undefined') {
+    setStatus('ОШИБКА: CodeMirror не загрузился из assets');
+    if (window.AndroidEditorBridge) AndroidEditorBridge.onEditorError('CodeMirror missing');
+    return;
+  }
+
   var editor = CodeMirror.fromTextArea(document.getElementById('code'), {
     mode: 'htmlmixed',
     theme: 'material-darker',
     lineNumbers: true,
-    lineWrapping: true,
+    lineWrapping: false,
     matchBrackets: true,
     autoCloseBrackets: true,
     styleActiveLine: true,
     indentUnit: 2,
     tabSize: 2,
-    viewportMargin: 80
+    viewportMargin: Infinity,
+    extraKeys: {
+      'Ctrl-F': 'findPersistent',
+      'Cmd-F': 'findPersistent'
+    }
   });
 
   var lastAi = '';
-  window.__chunks = [];
+  var readyNotified = false;
+
+  function b64ToUtf8(b64) {
+    var bin = atob(b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  }
 
   function setCode(text) {
     editor.setValue(text || '');
-    setTimeout(function(){ editor.refresh(); }, 50);
-    document.getElementById('status').textContent = 'В редакторе: ' + (text||'').length + ' символов';
+    editor.setCursor(0, 0);
+    // Force layout — critical for absolute-positioned CM in flex
+    requestAnimationFrame(function () {
+      editor.refresh();
+      setTimeout(function () { editor.refresh(); }, 50);
+      setTimeout(function () { editor.refresh(); }, 200);
+    });
+    setStatus('Строк: ' + editor.lineCount() + ' · символов: ' + (text || '').length);
   }
+
   function getCode() { return editor.getValue(); }
 
-  document.getElementById('mode').addEventListener('change', function(e) {
+  // Chunk buffer for Android injection
+  window.__cmChunks = [];
+  window.__cmBegin = function () { window.__cmChunks = []; };
+  window.__cmPush = function (b64) {
+    try { window.__cmChunks.push(b64ToUtf8(b64)); return window.__cmChunks.length; }
+    catch (e) { setStatus('Ошибка чанка: ' + e); return -1; }
+  };
+  window.__cmFinish = function () {
+    try {
+      var full = window.__cmChunks.join('');
+      window.__cmChunks = [];
+      setCode(full);
+      return full.length;
+    } catch (e) {
+      setStatus('Ошибка сборки: ' + e);
+      return -1;
+    }
+  };
+
+  window.editorApi = {
+    setCode: setCode,
+    getCode: getCode,
+    refresh: function () { editor.refresh(); },
+    setMode: function (m) { editor.setOption('mode', m); }
+  };
+
+  document.getElementById('mode').addEventListener('change', function (e) {
     editor.setOption('mode', e.target.value);
+    setStatus('Режим: ' + e.target.value + ' · ' + editor.lineCount() + ' строк');
   });
 
-  function applyCode() {
-    if (window.AndroidEditorBridge) AndroidEditorBridge.onApply(getCode());
-  }
-  function copyCode() {
+  document.getElementById('btnApply').onclick = function () {
+    if (window.AndroidEditorBridge) {
+      var mode = document.getElementById('mode').value;
+      AndroidEditorBridge.onApply(getCode(), mode);
+    }
+  };
+  document.getElementById('btnCopy').onclick = function () {
     if (window.AndroidEditorBridge) AndroidEditorBridge.onCopy(getCode());
-  }
-  function formatRough() {
+  };
+  document.getElementById('btnFind').onclick = function () {
+    editor.execCommand('findPersistent');
+  };
+  document.getElementById('btnFormat').onclick = function () {
     var src = getCode();
     try {
-      var pretty = src.replace(/>\s*</g, '>\n<').split('\n').map(function(l){ return l.trim(); }).join('\n');
-      var indent = 0;
-      pretty = pretty.split('\n').map(function(line) {
-        if (line.match(/^<\//)) indent = Math.max(indent - 1, 0);
-        var out = '  '.repeat(indent) + line;
-        if (line.match(/^<[^/!][^>]*[^/]>$/) && !line.match(/<(img|br|hr|input|meta|link|source|area|col|embed|wbr)/i)) indent++;
-        return out;
-      }).join('\n');
-      setCode(pretty);
-    } catch(e) {}
-  }
-  function toggleAi() {
+      if (document.getElementById('mode').value === 'htmlmixed') {
+        var pretty = src.replace(/>\s*</g, '>\n<').split('\n').map(function (l) { return l.trim(); });
+        var indent = 0;
+        pretty = pretty.map(function (line) {
+          if (line.match(/^<\//)) indent = Math.max(indent - 1, 0);
+          var out = '  '.repeat(indent) + line;
+          if (line.match(/^<[^/!][^>]*[^/]>$/) && !line.match(/<(img|br|hr|input|meta|link|source|area|col|embed|wbr)/i)) indent++;
+          return out;
+        }).join('\n');
+        setCode(pretty);
+      } else {
+        setStatus('Формат: только HTML auto-indent');
+      }
+    } catch (e) { setStatus('Формат ошибка: ' + e); }
+  };
+
+  document.getElementById('btnAi').onclick = function () {
     document.getElementById('aiPanel').classList.toggle('open');
-    setTimeout(function(){ editor.refresh(); }, 100);
-  }
-  function runAi() {
+    setTimeout(function () { editor.refresh(); }, 100);
+  };
+  document.getElementById('btnAiClose').onclick = function () {
+    document.getElementById('aiPanel').classList.remove('open');
+    setTimeout(function () { editor.refresh(); }, 100);
+  };
+  document.getElementById('btnAiRun').onclick = function () {
     var prompt = document.getElementById('aiIn').value.trim();
     var out = document.getElementById('aiOut');
     if (!prompt) { out.textContent = 'Введите задачу'; return; }
-    out.textContent = 'Думаю (Android → Pollinations)…';
-    var code = getCode();
+    out.textContent = 'Думаю…';
+    if (window.AndroidEditorBridge) AndroidEditorBridge.onAiRequest(prompt, getCode());
+    else out.textContent = 'Нет bridge';
+  };
+  document.getElementById('btnAiInsert').onclick = function () {
+    if (lastAi) setCode(lastAi);
+  };
+  window.onAiResult = function (text) {
+    lastAi = text || '';
+    document.getElementById('aiOut').textContent =
+      lastAi.slice(0, 4000) + (lastAi.length > 4000 ? '\n…' : '');
+  };
+
+  // Notify Android that editor is ready — AFTER layout
+  function notifyReady() {
+    if (readyNotified) return;
+    readyNotified = true;
+    editor.refresh();
+    setStatus('Редактор готов · ожидание кода…');
     if (window.AndroidEditorBridge) {
-      AndroidEditorBridge.onAiRequest(prompt, code);
-    } else {
-      out.textContent = 'Нет Android bridge';
+      try { AndroidEditorBridge.onEditorReady(); } catch (e) {}
     }
   }
-  window.onAiResult = function(text) {
-    lastAi = text || '';
-    document.getElementById('aiOut').textContent = lastAi.slice(0, 5000) + (lastAi.length > 5000 ? '\n…' : '');
-  };
-  function applyAiSuggestion() {
-    if (lastAi) setCode(lastAi);
-  }
 
-  window.editorApi = { setCode: setCode, getCode: getCode, refresh: function(){ editor.refresh(); } };
-  if (window.__pendingCode) { setCode(window.__pendingCode); window.__pendingCode = null; }
+  // Double rAF + timeout to ensure CM measured height
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      notifyReady();
+      setTimeout(function () { editor.refresh(); }, 100);
+    });
+  });
+
+  window.addEventListener('resize', function () {
+    editor.refresh();
+  });
+})();
 </script>
 </body>
 </html>

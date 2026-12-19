@@ -35,22 +35,22 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/BrowserPlus-0.2.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/BrowserPlus-0.2.1.apk
           ls -la dist/
 
       - uses: actions/upload-artifact@v4
         with:
           name: BrowserPlus-APK
-          path: dist/BrowserPlus-0.2.0.apk
+          path: dist/BrowserPlus-0.2.1.apk
           if-no-files-found: error
 
       - if: success()
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.2.0
-          name: Browser+ v0.2.0 — Premium UI
+          tag_name: v0.2.1
+          name: Browser+ v0.2.1 — Premium UI
           body: |
-            ## Browser+ v0.2.0 — Premium redesign
+            ## Browser+ v0.2.1 — Premium redesign
 
             - Премиальная палитра (чёрный / графит / акцент)
             - Единый UI: NTP, chrome, вкладки, настройки
@@ -58,7 +58,7 @@ jobs:
             - HTML-редактор: чанки + AI через Android
             - Сохранение страницы при открытии настроек
 
-          files: dist/BrowserPlus-0.2.0.apk
+          files: dist/BrowserPlus-0.2.1.apk
           draft: false
           prerelease: false
         env:
