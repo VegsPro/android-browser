@@ -134,4 +134,15 @@ class BrowserViewModel @Inject constructor(
             }
         }
     }
+
+    /** Call when last private tab closes — best-effort session wipe */
+    fun clearPrivateSessionData() {
+        viewModelScope.launch {
+            try {
+                android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                android.webkit.CookieManager.getInstance().flush()
+                android.webkit.WebStorage.getInstance().deleteAllData()
+            } catch (_: Exception) {}
+        }
+    }
 }

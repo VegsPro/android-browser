@@ -42,6 +42,18 @@ class SettingsViewModel @Inject constructor(
     val extDnt: StateFlow<Boolean> = repo.extDnt
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
+    val privacyShield: StateFlow<Boolean> = repo.privacyShield
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val stripTracking: StateFlow<Boolean> = repo.stripTracking
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val thirdPartyCookies: StateFlow<Boolean> = repo.thirdPartyCookies
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val webrtcProtect: StateFlow<Boolean> = repo.webrtcProtect
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     fun setThemeMode(mode: String) = viewModelScope.launch { repo.setThemeMode(mode) }
     fun setDynamicColor(enabled: Boolean) = viewModelScope.launch { repo.setDynamicColor(enabled) }
     fun setSearchEngine(engine: String) = viewModelScope.launch { repo.setSearchEngine(engine) }
@@ -51,4 +63,8 @@ class SettingsViewModel @Inject constructor(
     fun setSiteDark(enabled: Boolean) = viewModelScope.launch { repo.setSiteDark(enabled) }
     fun setExtAdBlock(enabled: Boolean) = viewModelScope.launch { repo.setExtAdBlock(enabled) }
     fun setExtDnt(enabled: Boolean) = viewModelScope.launch { repo.setExtDnt(enabled) }
+    fun setPrivacyShield(enabled: Boolean) = viewModelScope.launch { repo.setPrivacyShield(enabled) }
+    fun setStripTracking(enabled: Boolean) = viewModelScope.launch { repo.setStripTracking(enabled) }
+    fun setThirdPartyCookies(enabled: Boolean) = viewModelScope.launch { repo.setThirdPartyCookies(enabled) }
+    fun setWebrtcProtect(enabled: Boolean) = viewModelScope.launch { repo.setWebrtcProtect(enabled) }
 }

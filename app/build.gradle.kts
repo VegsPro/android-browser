@@ -14,8 +14,8 @@ android {
         applicationId = "com.vegspro.browserplus"
         minSdk = 26
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.2.1"
+        versionCode = 8
+        versionName = "0.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -27,6 +27,9 @@ android {
             storePassword = "browser123secure"
             keyAlias = "browser"
             keyPassword = "browser123secure"
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
         }
     }
 

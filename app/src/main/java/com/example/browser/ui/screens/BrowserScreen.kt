@@ -106,7 +106,8 @@ fun BrowserScreen(
     settingsViewModel: SettingsViewModel,
     onOpenSettings: () -> Unit,
     onOpenBookmarks: () -> Unit,
-    onOpenHistory: () -> Unit
+    onOpenHistory: () -> Unit,
+    onOpenPrivacy: () -> Unit = {}
 ) {
     val tabs by viewModel.tabs.collectAsState()
     val activeTabId by viewModel.activeTabId.collectAsState()
@@ -128,6 +129,9 @@ fun BrowserScreen(
     val siteDark by settingsViewModel.siteDarkEnabled.collectAsState()
     val jsEnabled by settingsViewModel.jsEnabled.collectAsState()
     val dntEnabled by settingsViewModel.dntEnabled.collectAsState()
+    val privacyShield by settingsViewModel.privacyShield.collectAsState()
+    val stripTracking by settingsViewModel.stripTracking.collectAsState()
+    val thirdPartyCookies by settingsViewModel.thirdPartyCookies.collectAsState()
 
     val activeTab = tabs.find { it.id == activeTabId } ?: tabs.first()
     var addressText by remember(activeTabId) { mutableStateOf(activeTab.url.takeIf { it != "about:blank" } ?: "") }
@@ -263,6 +267,9 @@ fun BrowserScreen(
                     siteDark = siteDark,
                     jsEnabled = jsEnabled,
                     dntEnabled = dntEnabled,
+                    privacyShield = privacyShield,
+                    stripTracking = stripTracking,
+                    thirdPartyCookies = thirdPartyCookies,
                     hosts = hosts,
                     onWebViewCreated = { wv ->
                         webViewRef = wv
@@ -437,6 +444,9 @@ private fun WebViewContainer(
     siteDark: Boolean,
     jsEnabled: Boolean,
     dntEnabled: Boolean,
+    privacyShield: Boolean,
+    stripTracking: Boolean,
+    thirdPartyCookies: Boolean,
     hosts: Set<String>,
     onWebViewCreated: (BrowserWebView) -> Unit,
     onProgress: (Int) -> Unit,
@@ -452,6 +462,9 @@ private fun WebViewContainer(
                 this.siteDarkEnabled = siteDark
                 this.jsEnabledFlag = jsEnabled
                 this.dntEnabled = dntEnabled
+                this.privacyShieldEnabled = privacyShield
+                this.stripTrackingParams = stripTracking
+                this.applyThirdPartyCookies(thirdPartyCookies)
                 this.hostsBlocklist = hosts
                 onWebViewCreated(this)
                 if (url.isNotBlank() && url != "about:blank") {
@@ -465,6 +478,9 @@ private fun WebViewContainer(
             wv.siteDarkEnabled = siteDark
             wv.jsEnabledFlag = jsEnabled
             wv.dntEnabled = dntEnabled
+            wv.privacyShieldEnabled = privacyShield
+            wv.stripTrackingParams = stripTracking
+            wv.applyThirdPartyCookies(thirdPartyCookies)
             wv.forceDarkMode(siteDark)
             // Load only if Compose asks for a different http(s) URL than current
             val cur = wv.url ?: ""

@@ -42,7 +42,8 @@ import com.example.browser.ui.viewmodel.SettingsViewModel
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenPrivacy: () -> Unit = {}
 ) {
     val themeMode by viewModel.themeMode.collectAsState()
     val dynamicColor by viewModel.dynamicColor.collectAsState()
@@ -121,6 +122,25 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(12.dp))
             SettingsCard {
+                Text(
+                    "Центр конфиденциальности",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenPrivacy() }
+                        .padding(horizontal = 4.dp, vertical = 12.dp)
+                )
+                Text(
+                    "Fingerprint shield, трекеры, cookies, очистка данных",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            SettingsCard {
                 SectionHeader("О браузере")
                 Text(
                     "Browser+",
@@ -128,7 +148,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
                 )
                 Text(
-                    "Версия 0.2.0\nПремиальный Android-браузер с HTML/CSS/JS редактором",
+                    "Версия 0.3.0\nПремиальный Android-браузер с HTML/CSS/JS редактором",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)

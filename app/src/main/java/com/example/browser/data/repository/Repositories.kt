@@ -62,6 +62,10 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     private val siteDarkKey = booleanPreferencesKey("site_dark")
     private val adBlockExtKey = booleanPreferencesKey("ext_adblock")
     private val dntExtKey = booleanPreferencesKey("ext_dnt")
+    private val privacyShieldKey = booleanPreferencesKey("privacy_shield")
+    private val stripTrackingKey = booleanPreferencesKey("strip_tracking")
+    private val thirdPartyCookiesKey = booleanPreferencesKey("third_party_cookies")
+    private val webrtcProtectKey = booleanPreferencesKey("webrtc_protect")
 
     val themeMode: Flow<String> = dataStore.data.map { it[themeKey] ?: "dark" }
     val dynamicColor: Flow<Boolean> = dataStore.data.map { it[dynamicColorKey] ?: false }
@@ -72,6 +76,10 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     val siteDarkEnabled: Flow<Boolean> = dataStore.data.map { it[siteDarkKey] ?: true }
     val extAdBlock: Flow<Boolean> = dataStore.data.map { it[adBlockExtKey] ?: true }
     val extDnt: Flow<Boolean> = dataStore.data.map { it[dntExtKey] ?: true }
+    val privacyShield: Flow<Boolean> = dataStore.data.map { it[privacyShieldKey] ?: true }
+    val stripTracking: Flow<Boolean> = dataStore.data.map { it[stripTrackingKey] ?: true }
+    val thirdPartyCookies: Flow<Boolean> = dataStore.data.map { it[thirdPartyCookiesKey] ?: false }
+    val webrtcProtect: Flow<Boolean> = dataStore.data.map { it[webrtcProtectKey] ?: true }
 
     suspend fun setThemeMode(mode: String) {
         dataStore.edit { it[themeKey] = mode }
@@ -106,5 +114,17 @@ class SettingsRepository @Inject constructor(private val context: Context) {
     suspend fun setExtDnt(enabled: Boolean) {
         dataStore.edit { it[dntExtKey] = enabled }
         dataStore.edit { it[dntKey] = enabled }
+    }
+    suspend fun setPrivacyShield(enabled: Boolean) {
+        dataStore.edit { it[privacyShieldKey] = enabled }
+    }
+    suspend fun setStripTracking(enabled: Boolean) {
+        dataStore.edit { it[stripTrackingKey] = enabled }
+    }
+    suspend fun setThirdPartyCookies(enabled: Boolean) {
+        dataStore.edit { it[thirdPartyCookiesKey] = enabled }
+    }
+    suspend fun setWebrtcProtect(enabled: Boolean) {
+        dataStore.edit { it[webrtcProtectKey] = enabled }
     }
 }

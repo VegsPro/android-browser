@@ -20,6 +20,7 @@ import com.example.browser.ui.screens.BookmarksScreen
 import com.example.browser.ui.screens.BrowserScreen
 import com.example.browser.ui.screens.HistoryScreen
 import com.example.browser.ui.screens.SettingsScreen
+import com.example.browser.ui.screens.PrivacyCenterScreen
 import com.example.browser.ui.viewmodel.BrowserViewModel
 import com.example.browser.ui.viewmodel.SettingsViewModel
 
@@ -40,6 +41,7 @@ fun BrowserAppNav() {
             viewModel = browserVm,
             settingsViewModel = settingsVm,
             onOpenSettings = { overlay = "settings" },
+            onOpenPrivacy = { overlay = "privacy" },
             onOpenBookmarks = { overlay = "bookmarks" },
             onOpenHistory = { overlay = "history" }
         )
@@ -55,6 +57,18 @@ fun BrowserAppNav() {
             when (target) {
                 "settings" -> SettingsScreen(
                     viewModel = settingsVm,
+                    onBack = { overlay = null },
+                    onOpenPrivacy = { overlay = "privacy" }
+                )
+                "privacy" -> PrivacyCenterScreen(
+                    viewModel = settingsVm,
+                    blockedThisSession = 0,
+                    onClearData = {
+                        // Best-effort: CookieManager + WebStorage (WebView instances clear on next load)
+                        android.webkit.CookieManager.getInstance().removeAllCookies(null)
+                        android.webkit.CookieManager.getInstance().flush()
+                        try { android.webkit.WebStorage.getInstance().deleteAllData() } catch (_: Exception) {}
+                    },
                     onBack = { overlay = null }
                 )
                 "bookmarks" -> BookmarksScreen(
