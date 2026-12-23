@@ -129,7 +129,7 @@ class BrowserWebView @JvmOverloads constructor(
         CookieManager.getInstance().setAcceptThirdPartyCookies(this, thirdPartyCookies)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
-            setWebContentsDebuggingEnabled(false)
+            WebView.setWebContentsDebuggingEnabled(false)
         }
     }
 
