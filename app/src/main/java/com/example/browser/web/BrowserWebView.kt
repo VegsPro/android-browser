@@ -179,13 +179,11 @@ class BrowserWebView @JvmOverloads constructor(
         }
 
         override fun shouldInterceptRequest(
-            view: WebView?,
-            request: WebResourceRequest?
+            view: WebView,
+            request: WebResourceRequest
         ): WebResourceResponse? {
-            if (request == null) return super.shouldInterceptRequest(view, request)
-            val host = request.url.host ?: return super.shouldInterceptRequest(view, request)
-
-            if (adBlockEnabled && hostsBlocklist.isNotEmpty()) {
+            val host = request.url?.host
+            if (host != null && adBlockEnabled && hostsBlocklist.isNotEmpty()) {
                 val blocked = hostsBlocklist.any { rule ->
                     host.equals(rule, true) || host.endsWith(".$rule")
                 }
